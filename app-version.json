@@ -1,5 +1,5 @@
 {
   "my-japanese": { "ios": { "latest": "1.2.5", "min": "0.0.0" }, "android": { "latest": "0.0.0", "min": "0.0.0" } },
   "my-korean": { "ios": { "latest": "0.0.0", "min": "0.0.0" }, "android": { "latest": "0.0.0", "min": "0.0.0" } },
-  "_selftest": { "ios": { "latest": "0.0.0", "min": "0.0.0" }, "android": { "latest": "0.0.0", "min": "0.0.0" } }
+  "_selftest": { "ios": { "latest": "1.2.5", "min": "0.0.0" }, "android": { "latest": "0.0.0", "min": "0.0.0" } }
 }
