@@ -19,8 +19,10 @@ import urllib.request
 
 FILE = "app-version.json"
 # course slug in app-version.json -> App Store app id
-IOS_APPS = {"my-japanese": "6824822336", "_selftest": "6824822336"}
-# storefronts to ask (the default one first); the highest answer wins
+IOS_APPS = {"my-japanese": "6824822336"}
+# storefronts to ask ("" is the default one). A new version reaches the storefronts at slightly
+# different times, so the lowest answer wins: the notice must not send people to a store page
+# that has no update for them yet.
 COUNTRIES = ["", "kh", "jp"]
 VERSION = re.compile(r"^(\d{1,6})\.(\d{1,6})\.(\d{1,6})$")
 
@@ -33,7 +35,8 @@ def parse(value):
 
 
 def store_version(app_id):
-    best = None
+    """The version that every storefront that answered already has (the lowest of them)."""
+    seen = []
     for country in COUNTRIES:
         url = "https://itunes.apple.com/lookup?id=" + app_id + ("&country=" + country if country else "")
         try:
@@ -42,11 +45,11 @@ def store_version(app_id):
         except Exception as error:  # network trouble is not a reason to fail the run
             print("lookup failed (%s): %s" % (country or "default", type(error).__name__))
             continue
-        for item in data.get("results") or []:
-            found = parse(item.get("version"))
-            if found and (best is None or found > best):
-                best = found
-    return best
+        versions = [parse(item.get("version")) for item in (data.get("results") or []) if isinstance(item, dict)]
+        versions = [version for version in versions if version]
+        if versions:
+            seen.append(max(versions))
+    return min(seen) if seen else None
 
 
 def bump(text, slug, new_text):
