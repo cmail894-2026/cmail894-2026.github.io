@@ -1,0 +1,59 @@
+name: app-version
+
+# Keeps "latest" in app-version.json in step with the App Store.
+# The apps show their "new version" notice from this file, so it must follow each release.
+# Runs twice an hour, on demand, and once whenever this workflow or its script changes.
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/app-version.yml"
+      - ".github/scripts/update_app_version.py"
+
+permissions:
+  contents: write
+  pages: write
+  actions: write
+
+concurrency:
+  group: app-version
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the App Store version and raise "latest" if the store is newer
+        id: bump
+        run: python3 .github/scripts/update_app_version.py
+
+      - name: Commit and push
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          SUMMARY: ${{ steps.bump.outputs.summary }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app-version.json
+          git commit -m "app-version: $SUMMARY (auto, from the App Store)"
+          git push
+
+      - name: Ask GitHub Pages to publish the change
+        if: steps.bump.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+
+      - name: Keep the schedule enabled
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/app-version.yml/enable"
