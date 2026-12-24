@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.request
 
 FILE = "app-version.json"
@@ -38,7 +39,8 @@ def store_version(app_id):
     """The version that every storefront that answered already has (the lowest of them)."""
     seen = []
     for country in COUNTRIES:
-        url = "https://itunes.apple.com/lookup?id=" + app_id + ("&country=" + country if country else "")
+        # Apple answers with "Cache-Control: max-age" of about a day; the extra t= makes every read a fresh one
+        url = "https://itunes.apple.com/lookup?id=" + app_id + ("&country=" + country if country else "") + "&t=" + str(int(time.time()))
         try:
             with urllib.request.urlopen(url, timeout=20) as response:
                 data = json.load(response)
